@@ -1,20 +1,59 @@
+# Two things were wrong here, and either one alone was enough to fail every run.
+#
+#   * `actions/setup-haskell@v1` is archived. It moved to `haskell-actions/setup`
+#     years ago, and the old path no longer resolves.
+#   * It pinned GHC 8.8.3, which ships base 4.13. This project requires
+#     `base ^>=4.17.2.0` - that is GHC 9.4 - and stack.yaml pins lts-21.24,
+#     which is GHC 9.4.7. The declared compiler could never have built it.
 name: Haskell CI
+
 on:
   push:
-    branches: [ main, dev ]
+    branches: [main, dev]
   pull_request:
-    branches: [ main, dev ]
+    branches: [main, dev]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   build:
+    name: Build and test
     runs-on: ubuntu-latest
+
     steps:
-    - uses: actions/checkout@v3
-    - name: Set up GHC
-      uses: actions/setup-haskell@v1
-      with:
-        ghc-version: '8.8.3'
-        cabal-version: 'latest'
-    - name: Build
-      run: cabal build
-    - name: Test
-      run: cabal test
+      - uses: actions/checkout@v4
+
+      - name: Set up GHC and Cabal
+        uses: haskell-actions/setup@v2
+        id: setup
+        with:
+          # Matches stack.yaml's lts-21.24 and the base ^>=4.17.2.0 bound.
+          ghc-version: "9.4.7"
+          cabal-version: "latest"
+
+      - name: Resolve dependencies
+        run: cabal build --dry-run
+
+      # Keyed on the resolved plan, so a dependency change invalidates the cache
+      # and an unchanged one restores it.
+      - name: Cache the dependency store
+        uses: actions/cache@v4
+        with:
+          path: ${{ steps.setup.outputs.cabal-store }}
+          key: ${{ runner.os }}-ghc${{ steps.setup.outputs.ghc-version }}-${{ hashFiles('**/plan.json') }}
+          restore-keys: ${{ runner.os }}-ghc${{ steps.setup.outputs.ghc-version }}-
+
+      - name: Build dependencies
+        run: cabal build all --only-dependencies
+
+      - name: Build
+        run: cabal build all
+
+      - name: Test
+        run: cabal test all --test-show-details=direct
