@@ -68,7 +68,9 @@ jobs:
         run: cabal test all --test-show-details=direct
 
       - name: Run the demo and check its console output
-        run: cabal run picca | tee run.out && grep -F "[Info] Pizza is ready to be served: Picca {size = Large, crust = Thin, toppings = [Cheese,Pepperoni]}" run.out
+        run: |
+          cabal run picca | tee run.out
+          grep -F "[Info] Pizza is ready to be served: Picca {size = Large, crust = Thin, toppings = [Cheese,Pepperoni]}" run.out
 
   # A ready-made Windows binary, so the demo can be run without installing GHC.
   windows-exe:
@@ -95,7 +97,10 @@ jobs:
       - name: Run picca.exe and check its console output
         shell: bash
         working-directory: dist-exe
-        run: ./picca.exe | tee run.out && grep -F "Pizza is ready to be served" run.out && rm -f picca.log run.out
+        run: |
+          ./picca.exe | tee run.out
+          grep -F "Pizza is ready to be served" run.out
+          rm -f picca.log run.out
 
       - uses: actions/upload-artifact@v4
         with:
