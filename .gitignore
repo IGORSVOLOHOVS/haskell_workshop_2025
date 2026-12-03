@@ -100,3 +100,6 @@ docker-compose.override.yml
 *.settings/
 *.metadata/
 *.log.*
+
+# Runtime log written by `cabal run picca`
+picca.log

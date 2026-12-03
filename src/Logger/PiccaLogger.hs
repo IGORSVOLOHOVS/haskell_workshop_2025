@@ -11,11 +11,21 @@ logFilePath = "picca.log"
 
 data LogLevel = Info | Warn | Error deriving (Show, Eq)
 
+-- Pure formatting of one log line (without the trailing newline),
+-- e.g. "[2026-12-03 12:00:00] [Info] Pizza is ready ..."
+formatLogLine :: UTCTime -> LogLevel -> String -> String
+formatLogLine now level msg =
+  "[" ++ formatTime defaultTimeLocale "%Y-%m-%d %H:%M:%S" now ++ "] [" ++ show level ++ "] " ++ msg
+
+-- Every log line goes to the console (so a run shows its result)
+-- and is appended to picca.log, as before.
 logMsg :: LogLevel -> String -> IO ()
 logMsg level msg = do
   now <- getCurrentTime
-  let logLine = "[" ++ formatTime defaultTimeLocale "%Y-%m-%d %H:%M:%S" now ++ "] [" ++ show level ++ "] " ++ msg ++ "\n"
-  appendFile logFilePath logLine
+  let logLine = formatLogLine now level msg
+  putStrLn logLine
+  hFlush stdout
+  appendFile logFilePath (logLine ++ "\n")
 
 logPiccaReady :: Picca -> IO ()
 logPiccaReady picca =
